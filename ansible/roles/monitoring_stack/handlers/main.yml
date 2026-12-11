@@ -1,0 +1,6 @@
+---
+- name: Recreate monitoring services
+  ansible.builtin.command:
+    cmd: docker compose --env-file ../.env up -d --force-recreate
+    chdir: "{{ monitoring_root }}/docker"
+  changed_when: true

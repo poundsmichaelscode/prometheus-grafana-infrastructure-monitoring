@@ -1,0 +1,5 @@
+[
+{% for host in groups['nodes'] %}
+  {"targets": ["{{ hostvars[host].private_ip }}:22"], "labels": {"instance": "{{ host }}", "environment": "cloud"}}{% if not loop.last %},{% endif %}
+{% endfor %}
+]

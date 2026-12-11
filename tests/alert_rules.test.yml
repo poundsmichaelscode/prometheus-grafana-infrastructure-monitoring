@@ -1,0 +1,38 @@
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="node",instance="unit-test"}'
+        values: '0+0x8'
+      - series: 'probe_success{job="tcp_probe",instance="unit-test"}'
+        values: '1+0x8'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NodeExporterUnavailable
+        exp_alerts:
+          - exp_labels: {job: node, instance: unit-test, severity: critical}
+            exp_annotations: {summary: 'Exporter down while TCP probe succeeds on unit-test'}
+      - eval_time: 2m
+        alertname: PrometheusTargetDown
+        exp_alerts:
+          - exp_labels: {job: node, instance: unit-test, severity: warning}
+            exp_annotations: {summary: 'Scrape failed for node / unit-test'}
+      - eval_time: 2m
+        alertname: ServerUnreachable
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{job="node",instance="unit-test"}'
+        values: '5+0x24'
+      - series: 'node_memory_MemTotal_bytes{job="node",instance="unit-test"}'
+        values: '100+0x24'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HighMemory
+        exp_alerts:
+          - exp_labels: {job: node, instance: unit-test, severity: warning}
+            exp_annotations: {summary: 'Memory above 80% on unit-test'}
+          - exp_labels: {job: node, instance: unit-test, severity: critical}
+            exp_annotations: {summary: 'Memory above 90% on unit-test'}

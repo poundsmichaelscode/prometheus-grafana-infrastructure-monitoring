@@ -1,0 +1,53 @@
+groups:
+  - name: infrastructure
+    rules:
+      - alert: HighCPU
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job="node",mode="idle"}[5m]))) > 75
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'CPU above 75% on {{ $labels.instance }}'}
+      - alert: HighCPU
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job="node",mode="idle"}[5m]))) > 90
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: 'CPU above 90% on {{ $labels.instance }}'}
+      - alert: HighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}) > 80
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Memory above 80% on {{ $labels.instance }}'}
+      - alert: HighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}) > 90
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: 'Memory above 90% on {{ $labels.instance }}'}
+      - alert: LowDiskSpace
+        expr: 100 * node_filesystem_avail_bytes{job="node",fstype!~"tmpfs|devtmpfs|squashfs|ramfs",mountpoint!~"/run.*"} / node_filesystem_size_bytes{job="node",fstype!~"tmpfs|devtmpfs|squashfs|ramfs",mountpoint!~"/run.*"} < 20
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Disk free space below 20% on {{ $labels.instance }} {{ $labels.mountpoint }}'}
+      - alert: LowDiskSpace
+        expr: 100 * node_filesystem_avail_bytes{job="node",fstype!~"tmpfs|devtmpfs|squashfs|ramfs",mountpoint!~"/run.*"} / node_filesystem_size_bytes{job="node",fstype!~"tmpfs|devtmpfs|squashfs|ramfs",mountpoint!~"/run.*"} < 10
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: 'Disk free space below 10% on {{ $labels.instance }} {{ $labels.mountpoint }}'}
+      - alert: ServerUnreachable
+        expr: probe_success{job="tcp_probe"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: 'TCP reachability probe failed for {{ $labels.instance }}'}
+      - alert: NodeExporterUnavailable
+        expr: (up{job="node"} == 0) and on(instance) (probe_success{job="tcp_probe"} == 1)
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: 'Exporter down while TCP probe succeeds on {{ $labels.instance }}'}
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'Scrape failed for {{ $labels.job }} / {{ $labels.instance }}'}
+      - alert: NoNodeTargets
+        expr: absent(up{job="node"})
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: 'No node targets are configured or discovered'}

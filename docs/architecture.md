@@ -1,0 +1,3 @@
+# Design rationale
+
+See the Mermaid diagram in the README. Terraform owns AWS networking and EC2 lifecycle; Ansible owns packages, systemd exporter services and monitoring configuration; Compose runs the monitoring control plane. Grafana requests queries through Prometheus and never scrapes hosts directly. Prometheus scrapes private IPs and sends alerts to Alertmanager, which deduplicates, groups and inhibits notifications before forwarding to a private webhook. Local mode replaces EC2 exporters with a container and checks its port. Named volumes survive container recreation, but not explicit volume deletion or destruction of the EC2 root disk. Single monitoring host is not highly available; external watchdog and backups are future improvements.

@@ -1,0 +1,49 @@
+name: Validate infrastructure and monitoring
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validation dependencies
+        run: pip install 'ansible-core==2.18.6' 'PyYAML==6.0.2' 'Jinja2==3.1.6' 'yamllint==1.37.1'
+      - name: Lint YAML
+        run: yamllint -c .yamllint.yml ansible monitoring docker .github tests
+      - name: Native and structural validation
+        run: bash scripts/validate_native.sh
+      - name: Scan for exposed secrets and high-impact IaC issues
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Start local monitoring with ephemeral password
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "GRAFANA_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          GRAFANA_ADMIN_PASSWORD="$password" docker compose -f docker/docker-compose.yml -f docker/docker-compose.local.yml up -d
+      - name: Test live metrics, dashboards and alert delivery
+        run: |
+          python scripts/smoke.py
+          bash scripts/test_alert_delivery.sh
+      - name: Cleanup disposable monitoring containers
+        if: always()
+        env:
+          GRAFANA_ADMIN_PASSWORD: cleanup-placeholder
+        run: docker compose -f docker/docker-compose.yml -f docker/docker-compose.local.yml down -v

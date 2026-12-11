@@ -1,0 +1,21 @@
+---
+- name: Install exporters on monitored hosts
+  hosts: nodes
+  become: true
+  pre_tasks:
+    - name: Wait for SSH connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+  roles:
+    - node_exporter
+
+- name: Deploy the monitoring server
+  hosts: monitoring
+  become: true
+  pre_tasks:
+    - name: Wait for SSH connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+  roles:
+    - docker
+    - monitoring_stack

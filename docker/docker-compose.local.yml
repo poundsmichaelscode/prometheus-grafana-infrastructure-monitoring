@@ -1,0 +1,8 @@
+# Portable smoke test: real Linux kernel/container metrics, NOT a cloud EC2 host.
+# On Docker Desktop this is the Linux VM/container context, not native macOS.
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    command:
+      - '--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|mqueue|nsfs|proc|pstore|rpc_pipefs|securityfs|sysfs|tracefs|tmpfs)$'
